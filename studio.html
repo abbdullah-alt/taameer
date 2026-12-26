@@ -204,8 +204,126 @@
           </div>
         </div>
 
-        <!-- Tab Panel 2: Build from Scratch (added in next commit) -->
-        <div id="panel-scratch" class="studio-panel is-hidden" role="tabpanel" aria-labelledby="tab-scratch"></div>
+        <!-- Tab Panel 2: Build from Scratch -->
+        <div id="panel-scratch" class="studio-panel is-hidden" role="tabpanel" aria-labelledby="tab-scratch">
+          <div class="studio-grid">
+            <div class="card visual-card">
+              <div class="card-top-row">
+                <h3>3D Walk-In House Blueprint</h3>
+                <span class="pill pill-accent" id="scratch-style-badge">Modern Double-Cantilever</span>
+              </div>
+
+              <div class="plot-visual" id="plot-visual">
+                <div class="stage-3d-wrap stage-3d-house" id="scratch-3d-wrap">
+                  <canvas id="scratch-3d-canvas" class="stage-3d-canvas" aria-label="Interactive 3D house architecture viewer"></canvas>
+                  <img id="scratch-fallback-img" class="stage-fallback-img is-hidden" alt="Architectural house 2D elevation preview" />
+                  <span class="stage-3d-hint" id="scratch-3d-hint">Drag 360° to orbit · Scroll to zoom</span>
+                </div>
+                <div class="stage-3d-toolbar stage-3d-toolbar-flush">
+                  <div class="walk-stops" role="group" aria-label="Switch between 3D and 2D house view">
+                    <button type="button" class="walk-pill is-active" id="house-view-3d-btn" aria-pressed="true">3D View</button>
+                    <button type="button" class="walk-pill" id="house-view-2d-btn" aria-pressed="false">2D View</button>
+                  </div>
+                  <div class="walk-stops" id="house-3d-stops" role="group" aria-label="3D house walk-in camera stops">
+                    <button type="button" class="walk-pill is-active" data-house-stop="3d-hero">3D Orbit</button>
+                    <button type="button" class="walk-pill" data-house-stop="walk-porch">Walk to Porch</button>
+                    <button type="button" class="walk-pill" data-house-stop="aerial">Aerial Plan</button>
+                    <button type="button" class="walk-pill" data-house-stop="side">Side View</button>
+                  </div>
+                </div>
+                <div class="plot-specs-strip">
+                  <div>
+                    <small>Covered Area</small>
+                    <strong id="scratch-covered-area">2,025 sq. ft.</strong>
+                  </div>
+                  <div>
+                    <small>Est. Timeline</small>
+                    <strong id="scratch-timeline">7–9 Months</strong>
+                  </div>
+                  <div>
+                    <small>Milestones</small>
+                    <strong>5 Tracked Stages</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stage-preview">
+                <h4>Floor-by-Floor Space Layout</h4>
+                <p class="floor-layout-summary" id="scratch-rooms-layout">Ground: Porch, Drawing, Lounge, Kitchen, 1 Bed · 1st: 3 Beds, Terrace</p>
+                <div class="stage-pills">
+                  <span>1. Survey &amp; Map</span>
+                  <span>2. Foundation &amp; DPC</span>
+                  <span>3. Grey Structure</span>
+                  <span>4. MEP &amp; Plaster</span>
+                  <span>5. Finishing &amp; Handover</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card config-card">
+              <h3>Configure Your Plot, Floor Levels &amp; Design</h3>
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="plot-size">Plot Size</label>
+                  <select id="plot-size">
+                    <option value="3-marla">3 Marla (675 sq. ft.)</option>
+                    <option value="5-marla" selected>5 Marla (1,125 sq. ft.)</option>
+                    <option value="7-marla">7 Marla (1,575 sq. ft.)</option>
+                    <option value="10-marla">10 Marla (2,250 sq. ft.)</option>
+                    <option value="1-kanal">1 Kanal (4,500 sq. ft.)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="plot-stories">Floor Levels <span class="unlocked-count" id="plot-floors-count">(4 plans)</span></label>
+                  <select id="plot-stories"></select>
+                </div>
+                <div class="field">
+                  <label for="plot-tier">Construction Tier</label>
+                  <select id="plot-tier">
+                    <option value="grey">Grey Structure Only</option>
+                    <option value="turnkey-a" selected>A-Category Turnkey</option>
+                    <option value="turnkey-luxury">A+ Luxury Turnkey</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="plot-style">Selected Design <span class="unlocked-count" id="plot-designs-count">(4 unlocked)</span></label>
+                  <select id="plot-style"></select>
+                </div>
+              </div>
+
+              <div class="design-ideas-picker">
+                <span class="palette-label">Architectural Design Ideas for This Plot:</span>
+                <div class="design-ideas-grid" id="plot-design-cards"></div>
+              </div>
+
+              <div class="palette-picker">
+                <span class="palette-label">Exterior Color Combination: <strong id="scratch-palette-name">Sandstone &amp; Walnut</strong></span>
+                <div class="swatch-row" id="scratch-swatch-row" role="radiogroup" aria-label="House exterior color combination"></div>
+              </div>
+
+              <fieldset class="addons-fieldset">
+                <legend>Optional Exterior Feature</legend>
+                <label class="check-item">
+                  <input type="checkbox" id="plot-add-pool" />
+                  <span>Add Swimming Pool, Filtration Plant &amp; Poolside Deck</span>
+                </label>
+              </fieldset>
+
+              <div class="estimate-box" aria-live="polite">
+                <div class="estimate-header">
+                  <span>Estimated Construction Budget</span>
+                  <strong id="scratch-total-pkr">PKR 0</strong>
+                </div>
+                <p class="estimate-meta" id="scratch-meta">Rate breakdown per sq. ft.</p>
+                <ul class="boq-list" id="scratch-boq-list"></ul>
+              </div>
+
+              <button type="button" class="btn btn-primary btn-full" id="book-from-scratch-btn">
+                Book Verified Builder for This Plot →
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
