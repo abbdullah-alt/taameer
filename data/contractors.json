@@ -1,0 +1,233 @@
+{
+  "timeSlots": [
+    "09:00 AM - 11:00 AM",
+    "11:00 AM - 01:00 PM",
+    "02:00 PM - 04:00 PM",
+    "04:00 PM - 06:00 PM"
+  ],
+  "contractors": [
+    {
+      "id": "ctr-101",
+      "name": "Zainab & Sons Interiors",
+      "lead": "Engr. Hamza Tariq",
+      "city": "Lahore",
+      "areas": [
+        "DHA Phase 5-8",
+        "Model Town",
+        "Johar Town",
+        "Gulberg"
+      ],
+      "specialty": "Interior & Room Makeover",
+      "modes": [
+        "renovate"
+      ],
+      "verified": true,
+      "badge": "PEC & Taameer Verified",
+      "rating": 4.9,
+      "completedJobs": 145,
+      "onTimeRate": 96,
+      "visitFeePkr": 2500,
+      "rateLabel": "PKR 550 – 1,250 / sq.ft.",
+      "experienceYears": 11,
+      "tags": [
+        "WPC Louvers",
+        "Nippon Paint",
+        "Media Walls",
+        "Gypsum Ceiling"
+      ],
+      "bio": "Specializes in 5-to-12 day bedroom, TV lounge, and drawing-room transformations with itemized material bills."
+    },
+    {
+      "id": "ctr-102",
+      "name": "Margalla Builders & Developers",
+      "lead": "Ar. Salman Qureshi",
+      "city": "Islamabad",
+      "areas": [
+        "F-10",
+        "G-11",
+        "E-11",
+        "DHA Islamabad",
+        "Bahria Enclave"
+      ],
+      "specialty": "Full House Construction",
+      "modes": [
+        "scratch",
+        "renovate"
+      ],
+      "verified": true,
+      "badge": "CDA Approved & PEC Registered",
+      "rating": 4.8,
+      "completedJobs": 84,
+      "onTimeRate": 94,
+      "visitFeePkr": 5000,
+      "rateLabel": "PKR 2,850 – 5,900 / sq.ft.",
+      "experienceYears": 14,
+      "tags": [
+        "5-10 Marla Turnkey",
+        "1 Kanal Villas",
+        "Grey Structure",
+        "Overseas Weekly Video"
+      ],
+      "bio": "End-to-end plot-to-handover construction with weekly dashboard photo logs built for local and overseas families."
+    },
+    {
+      "id": "ctr-104",
+      "name": "Ravi Grey & Turnkey Works",
+      "lead": "Haji Muhammad Akram",
+      "city": "Lahore",
+      "areas": [
+        "Bahria Town",
+        "Lake City",
+        "DHA",
+        "Wapda Town"
+      ],
+      "specialty": "Full House Construction",
+      "modes": [
+        "scratch"
+      ],
+      "verified": true,
+      "badge": "LDA Experienced & Verified",
+      "rating": 4.8,
+      "completedJobs": 118,
+      "onTimeRate": 95,
+      "visitFeePkr": 4000,
+      "rateLabel": "PKR 2,700 – 5,600 / sq.ft.",
+      "experienceYears": 18,
+      "tags": [
+        "Grey Structure",
+        "A-Category Turnkey",
+        "Steel & Concrete QA",
+        "5 & 10 Marla"
+      ],
+      "bio": "Transparent labor-and-material BOQ construction with zero hidden markups and milestone-linked stage payments."
+    },
+    {
+      "id": "ctr-107",
+      "name": "Capital Wood & Lounge Makers",
+      "lead": "Faisal Abbasi",
+      "city": "Islamabad",
+      "areas": [
+        "F-7",
+        "F-8",
+        "G-9",
+        "G-13",
+        "I-8"
+      ],
+      "specialty": "Interior & Room Makeover",
+      "modes": [
+        "renovate"
+      ],
+      "verified": true,
+      "badge": "Taameer Verified",
+      "rating": 4.8,
+      "completedJobs": 152,
+      "onTimeRate": 93,
+      "visitFeePkr": 2500,
+      "rateLabel": "PKR 600 – 1,350 / sq.ft.",
+      "experienceYears": 10,
+      "tags": [
+        "Walnut Veneer",
+        "TV Console Walls",
+        "Warm Lighting",
+        "Flooring"
+      ],
+      "bio": "Bespoke TV lounges, bedrooms, and home offices crafted with locally sourced walnut veneer and brass accents."
+    },
+    {
+      "id": "ctr-109",
+      "name": "Lahore Archline & Finishers",
+      "lead": "Ar. Sanaullah Cheema",
+      "city": "Lahore",
+      "areas": [
+        "DHA Phase 1-9",
+        "Gulberg",
+        "Cavalry Ground",
+        "Bahria Orchard"
+      ],
+      "specialty": "Full House Construction",
+      "modes": [
+        "scratch",
+        "renovate"
+      ],
+      "verified": true,
+      "badge": "PEC & PCATP Verified",
+      "rating": 4.9,
+      "completedJobs": 114,
+      "onTimeRate": 97,
+      "visitFeePkr": 3500,
+      "rateLabel": "PKR 2,900 – 6,400 / sq.ft.",
+      "experienceYears": 15,
+      "tags": [
+        "1 Kanal Luxury",
+        "10 Marla Modern",
+        "Turnkey Interior",
+        "3D Elevation"
+      ],
+      "bio": "Design-build architects handling both luxury 1 Kanal villas from scratch and full-floor interior makeovers."
+    },
+    {
+      "id": "ctr-110",
+      "name": "Shalimar Paint & Woodworks",
+      "lead": "Kamran Butt",
+      "city": "Lahore",
+      "areas": [
+        "Johar Town",
+        "Wapda Town",
+        "Valencia",
+        "Model Town"
+      ],
+      "specialty": "Paint & False Ceiling",
+      "modes": [
+        "renovate"
+      ],
+      "verified": true,
+      "badge": "Taameer Verified",
+      "rating": 4.7,
+      "completedJobs": 285,
+      "onTimeRate": 95,
+      "visitFeePkr": 1500,
+      "rateLabel": "PKR 340 – 820 / sq.ft.",
+      "experienceYears": 10,
+      "tags": [
+        "Master Paint",
+        "WPC Panels",
+        "Gypsum Cove",
+        "Quick 4-Day Finish"
+      ],
+      "bio": "Budget-friendly room painting, WPC accent walls, and false ceiling upgrades with transparent daily progress."
+    },
+    {
+      "id": "ctr-111",
+      "name": "TwinCity Turnkey Constructors",
+      "lead": "Engr. Waqas Javed",
+      "city": "Islamabad",
+      "areas": [
+        "DHA Islamabad",
+        "Bahria Town",
+        "B-17",
+        "D-12",
+        "G-13"
+      ],
+      "specialty": "Full House Construction",
+      "modes": [
+        "scratch",
+        "renovate"
+      ],
+      "verified": true,
+      "badge": "PEC C-4 Registered",
+      "rating": 4.8,
+      "completedJobs": 72,
+      "onTimeRate": 95,
+      "visitFeePkr": 4000,
+      "rateLabel": "PKR 2,750 – 5,700 / sq.ft.",
+      "experienceYears": 11,
+      "tags": [
+        "5 & 7 Marla Homes",
+        "Basement Waterproofing",
+        "Grey Structure",
+        "Turnkey"
+      ],
+      "bio": "Specialized in Islamabad sector and DHA plots with certified steel testing and milestone-based billing."
+    }
+  ]
+}
