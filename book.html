@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Book a Contractor — Taameer</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23a34824'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Georgia,serif' font-size='20' font-weight='700' fill='%23ffffff'%3ET%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body data-page="book">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="./index.html" class="brand" aria-label="Taameer Home">
+        <span class="brand-mark" aria-hidden="true">T</span>
+        <span class="brand-text">
+          <strong>Taameer</strong>
+          <small>Design &amp; Build Booking</small>
+        </span>
+      </a>
+
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation menu">
+        <span></span><span></span><span></span>
+      </button>
+
+      <nav class="primary-nav" id="primary-nav" aria-label="Primary Navigation">
+        <a href="./index.html">Home</a>
+        <a href="./studio.html">Design Studio</a>
+        <a href="./contractors.html">Contractors</a>
+        <a href="./book.html" class="is-current">Book Contractor</a>
+        <a href="./bookings.html">My Projects <span class="nav-badge" id="nav-booking-count">0</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="section page-section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Conflict-Free Scheduling</p>
+            <h1 id="booking-form-heading">Book a Contractor Site Visit &amp; Lock Your Estimate</h1>
+          </div>
+          <div class="header-cta-group">
+            <a href="./studio.html" class="btn btn-ghost btn-sm">Change Design in Studio</a>
+            <button type="button" class="btn btn-ghost btn-sm is-hidden" id="cancel-edit-btn">Cancel Editing</button>
+          </div>
+        </div>
+
+        <div class="booking-layout">
+          <form id="booking-form" class="card booking-form" novalidate>
+            <input type="hidden" id="editing-booking-id" value="" />
+
+            <div id="form-alert" class="alert is-hidden" role="alert"></div>
+
+            <!-- Multiple Matching Contractors Available for This Job -->
+            <div class="matched-contractors-box" aria-label="Available contractors for this job">
+              <div class="matched-head">
+                <strong>Contractors Available for This Job</strong>
+                <span id="matched-contractors-count" class="pill pill-success">Multiple Available</span>
+              </div>
+              <div class="matched-list" id="matched-contractors-list"></div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="booking-mode">Project Mode *</label>
+                <select id="booking-mode" required>
+                  <option value="renovate">Decorate / Renovate Existing Room</option>
+                  <option value="scratch">Build House from Scratch (Plot)</option>
+                </select>
+                <span class="field-error" id="err-booking-mode"></span>
+              </div>
+
+              <div class="field">
+                <label for="booking-contractor">Select Verified Contractor *</label>
+                <select id="booking-contractor" required>
+                  <option value="">-- Choose a contractor --</option>
+                </select>
+                <span class="field-error" id="err-booking-contractor"></span>
+              </div>
+
+              <div class="field">
+                <label for="customer-name">Your Full Name *</label>
+                <input type="text" id="customer-name" placeholder="e.g. Abdullah Malik" required />
+                <span class="field-error" id="err-customer-name"></span>
+              </div>
+
+              <div class="field">
+                <label for="customer-phone">Pakistani Mobile Number *</label>
+                <input type="tel" id="customer-phone" placeholder="03XX-XXXXXXX" required />
+                <span class="field-error" id="err-customer-phone"></span>
+              </div>
+
+              <div class="field">
+                <label for="booking-city">City *</label>
+                <select id="booking-city" required>
+                  <option value="Lahore">Lahore</option>
+                  <option value="Islamabad">Islamabad</option>
+                  <option value="Karachi">Karachi</option>
+                  <option value="Rawalpindi">Rawalpindi</option>
+                  <option value="Faisalabad">Faisalabad</option>
+                </select>
+                <span class="field-error" id="err-booking-city"></span>
+              </div>
+
+              <div class="field">
+                <label for="booking-address">Sector / Society / Street *</label>
+                <input type="text" id="booking-address" placeholder="e.g. DHA Phase 6, Sector K" required />
+                <span class="field-error" id="err-booking-address"></span>
+              </div>
+
+              <div class="field">
+                <label for="visit-date">Preferred Site Visit Date *</label>
+                <input type="date" id="visit-date" required />
+                <span class="field-error" id="err-visit-date"></span>
+              </div>
+
+              <div class="field">
+                <label for="visit-slot">Time Slot (Live Availability) *</label>
+                <select id="visit-slot" required>
+                  <option value="">-- Select time slot --</option>
+                </select>
+                <span class="field-error" id="err-visit-slot"></span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="project-notes">Design Brief &amp; Special Instructions</label>
+              <textarea id="project-notes" rows="3" placeholder="Mention room measurements, plot number, material preferences, or overseas contact notes..."></textarea>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="submit-booking-btn">Confirm Booking &amp; Save</button>
+              <button type="button" class="btn btn-secondary" id="reset-booking-btn">Reset Form</button>
+              <a href="./bookings.html" class="btn btn-ghost">View My Projects →</a>
+            </div>
+          </form>
+
+          <aside class="card summary-sidebar" aria-label="Booking charge summary">
+            <div class="card-top-row">
+              <h3>Booking &amp; Charge Summary</h3>
+              <span class="pill pill-neutral" id="summary-mode-pill">Renovate</span>
+            </div>
+
+            <div class="summary-block">
+              <small>Attached Design Scope</small>
+              <p id="summary-scope-text">TV Lounge Makeover · Warm Walnut &amp; WPC Louvers</p>
+            </div>
+
+            <div class="summary-block">
+              <small>Selected Contractor</small>
+              <p id="summary-contractor-text">Select a contractor to see visit fee</p>
+            </div>
+
+            <div class="summary-block">
+              <small>Slot Conflict Status</small>
+              <p id="summary-slot-status" class="slot-ok">Choose contractor, date &amp; time slot</p>
+            </div>
+
+            <dl class="charge-breakdown">
+              <div>
+                <dt>Estimated Project Budget</dt>
+                <dd id="summary-project-pkr">PKR 0</dd>
+              </div>
+              <div>
+                <dt>Site Visit &amp; Measurement Fee</dt>
+                <dd id="summary-visit-fee">PKR 0</dd>
+              </div>
+              <div>
+                <dt>Taameer Booking Protection</dt>
+                <dd>Included (Free)</dd>
+              </div>
+              <div class="charge-total">
+                <dt>Payable on Site Visit</dt>
+                <dd id="summary-due-now">PKR 0</dd>
+              </div>
+            </dl>
+            <p class="tiny-note">Site visit fee is 100% adjusted into your final project bill when you hire the contractor.</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Taameer</strong>
+        <p>Home Design, PKR Cost Estimation &amp; Verified Contractor Booking for Pakistan.</p>
+      </div>
+      <div class="footer-meta">
+        <span>Built with Semantic HTML5, CSS3 Grid/Flexbox, Vanilla JS, JSON Fetch &amp; localStorage.</span>
+        <span>Web Technologies (IT271) Complex Computing Project</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./js/estimator.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
