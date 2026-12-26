@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verified Contractors — Taameer</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23a34824'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Georgia,serif' font-size='20' font-weight='700' fill='%23ffffff'%3ET%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body data-page="contractors">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="./index.html" class="brand" aria-label="Taameer Home">
+        <span class="brand-mark" aria-hidden="true">T</span>
+        <span class="brand-text">
+          <strong>Taameer</strong>
+          <small>Design &amp; Build Booking</small>
+        </span>
+      </a>
+
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation menu">
+        <span></span><span></span><span></span>
+      </button>
+
+      <nav class="primary-nav" id="primary-nav" aria-label="Primary Navigation">
+        <a href="./index.html">Home</a>
+        <a href="./studio.html">Design Studio</a>
+        <a href="./contractors.html" class="is-current">Contractors</a>
+        <a href="./book.html">Book Contractor</a>
+        <a href="./bookings.html">My Projects <span class="nav-badge" id="nav-booking-count">0</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="section page-section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Vetted Local Professionals</p>
+            <h1>Browse &amp; Filter Verified Contractors</h1>
+          </div>
+          <p class="section-note" id="contractor-results-count">Loading contractors…</p>
+        </div>
+
+        <div class="filter-bar" role="search" aria-label="Filter contractors">
+          <div class="field">
+            <label for="contractor-search">Search name, skill, or area</label>
+            <input type="search" id="contractor-search" placeholder="e.g. DHA, WPC, Grey Structure, Margalla..." />
+          </div>
+          <div class="field">
+            <label for="contractor-city-filter">City</label>
+            <select id="contractor-city-filter">
+              <option value="all">All Cities</option>
+              <option value="Lahore">Lahore</option>
+              <option value="Islamabad">Islamabad</option>
+              <option value="Karachi">Karachi</option>
+              <option value="Rawalpindi">Rawalpindi</option>
+              <option value="Faisalabad">Faisalabad</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="contractor-mode-filter">Project Type</label>
+            <select id="contractor-mode-filter">
+              <option value="all">All Types</option>
+              <option value="renovate">Decorate / Renovate</option>
+              <option value="scratch">Build from Scratch</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="contractor-specialty-filter">Specialty</label>
+            <select id="contractor-specialty-filter">
+              <option value="all">All Specialties</option>
+              <option value="Full House Construction">Full House Construction</option>
+              <option value="Interior & Room Makeover">Interior &amp; Room Makeover</option>
+              <option value="Kitchen & Woodwork">Kitchen &amp; Woodwork</option>
+              <option value="Paint & False Ceiling">Paint &amp; False Ceiling</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="contractors-grid" id="contractors-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Taameer</strong>
+        <p>Home Design, PKR Cost Estimation &amp; Verified Contractor Booking for Pakistan.</p>
+      </div>
+      <div class="footer-meta">
+        <span>Built with Semantic HTML5, CSS3 Grid/Flexbox, Vanilla JS, JSON Fetch &amp; localStorage.</span>
+        <span>Web Technologies (IT271) Complex Computing Project</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./js/estimator.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
