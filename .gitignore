@@ -1,0 +1,6 @@
+# Exclude local presentation deck and screenshots from GitHub
+docs/Taameer_Presentation.pptx
+docs/screenshots/
+*.pptx
+.DS_Store
+Thumbs.db
