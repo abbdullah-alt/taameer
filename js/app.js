@@ -1008,6 +1008,288 @@
     refreshAvailableSlots();
   }
 
+  // Bookings & Projects Dashboard Page Controller
+  function initBookingsDashboardPage() {
+    if (!$("bookings-list")) return;
+
+    function getStatusPillClass(status) {
+      switch (status) {
+        case "Confirmed":
+          return "pill-success";
+        case "In Progress":
+          return "pill-warning";
+        case "Completed":
+          return "pill-accent";
+        case "Cancelled":
+          return "pill-danger";
+        default:
+          return "pill-neutral";
+      }
+    }
+
+    function renderBookingsDashboard() {
+      const allBookings = TaameerStorage.loadBookings();
+      let underwayCount = 0;
+      let confirmedCount = 0;
+      let completedCount = 0;
+      let totalSubmittedPkr = 0;
+      let totalRemainingPkr = 0;
+
+      for (let i = 0; i < allBookings.length; i += 1) {
+        const b = allBookings[i];
+        const total = Number(b.estimatedPkr) || 0;
+        const paid = Math.min(total, Number(b.paidPkr) || 0);
+        const remaining = Math.max(0, total - paid);
+
+        if (b.status === "In Progress") {
+          underwayCount += 1;
+          totalSubmittedPkr += paid;
+          totalRemainingPkr += remaining;
+        } else if (b.status === "Confirmed") {
+          confirmedCount += 1;
+          totalSubmittedPkr += paid;
+          totalRemainingPkr += remaining;
+        } else if (b.status === "Completed") {
+          completedCount += 1;
+          totalSubmittedPkr += paid;
+          totalRemainingPkr += remaining;
+        }
+      }
+
+      $("kpi-underway").textContent = String(underwayCount);
+      $("kpi-confirmed").textContent = String(confirmedCount);
+      $("kpi-completed").textContent = String(completedCount);
+      $("kpi-submitted").textContent = TaameerEstimator.formatPKR(totalSubmittedPkr);
+      $("kpi-remaining").textContent = TaameerEstimator.formatPKR(totalRemainingPkr);
+      syncGlobalCounters();
+
+      const query = $("booking-search").value.trim().toLowerCase();
+      const modeFilter = $("booking-filter-mode").value;
+      const statusFilter = $("booking-filter-status").value;
+
+      const filtered = allBookings.filter((b) => {
+        if (modeFilter !== "all" && b.mode !== modeFilter) return false;
+        if (statusFilter !== "all" && b.status !== statusFilter) return false;
+        if (query) {
+          const text = [b.id, b.customerName, b.contractorName, b.city, b.address, b.scopeSummary].join(" ").toLowerCase();
+          if (!text.includes(query)) return false;
+        }
+        return true;
+      });
+
+      const container = $("bookings-list");
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="empty-state">No projects match your search/filter. <a href="./book.html" class="text-link">Create a new booking →</a></div>`;
+        return;
+      }
+
+      container.innerHTML = filtered
+        .map((b) => {
+          const doneCount = b.milestones.filter((m) => m.done).length;
+          const pct = Math.round((doneCount / b.milestones.length) * 100);
+          const isCancelled = b.status === "Cancelled";
+          const isCompleted = b.status === "Completed";
+          const isInspectionPhase = !isCancelled && !isCompleted && (b.status === "Confirmed" || doneCount === 0);
+          const total = Number(b.estimatedPkr) || 0;
+          const paid = Math.min(total, Number(b.paidPkr) || 0);
+          const remaining = Math.max(0, total - paid);
+          const paidPct = total > 0 ? Math.round((paid / total) * 100) : 0;
+          const daysLeft = TaameerStorage.daysRemainingUntil(b.expectedFinishDate);
+          const finishCountdown = isCancelled
+            ? "Cancelled"
+            : isCompleted
+            ? "Finished"
+            : daysLeft > 0
+            ? `${daysLeft} day${daysLeft === 1 ? "" : "s"} left`
+            : "Due today";
+          const statusLabel =
+            b.status === "In Progress"
+              ? "Underway (In Progress)"
+              : b.status === "Confirmed"
+              ? "Inspection Phase"
+              : b.status;
+
+          const contractorInfo = contractors.find((c) => c.id === b.contractorId) || null;
+          const contractorPanelHtml = contractorInfo
+            ? `
+            <div class="assigned-contractor-box" aria-label="Assigned contractor information">
+              <div class="assigned-contractor-main">
+                <small>Assigned Contractor &amp; Project Lead</small>
+                <strong>${escapeHtml(contractorInfo.name)} — ${escapeHtml(contractorInfo.lead)}</strong>
+                <span>${escapeHtml(contractorInfo.specialty)} · ${escapeHtml(contractorInfo.city)} (${escapeHtml(contractorInfo.areas.slice(0, 3).join(", "))})</span>
+              </div>
+              <div class="assigned-contractor-stats">
+                <span class="pill pill-success">${escapeHtml(contractorInfo.badge)}</span>
+                <span class="assigned-stat-pill">★ ${contractorInfo.rating.toFixed(1)}</span>
+                <span class="assigned-stat-pill">${contractorInfo.onTimeRate}% On-Time</span>
+                <span class="assigned-stat-pill">${contractorInfo.experienceYears} yrs exp · ${contractorInfo.completedJobs} jobs</span>
+              </div>
+            </div>`
+            : "";
+
+          return `
+          <article class="booking-card ${isCancelled ? "is-cancelled" : ""}">
+            <div class="booking-card-top">
+              <div>
+                <div class="booking-badges">
+                  <span class="pill pill-neutral">${escapeHtml(b.id)}</span>
+                  <span class="pill ${getStatusPillClass(b.status)}">${escapeHtml(statusLabel)}</span>
+                  <span class="pill pill-accent">${b.mode === "scratch" ? "Build from Scratch" : "Decorate / Renovate"}</span>
+                </div>
+                <h3>${escapeHtml(b.contractorName)}</h3>
+                <p class="contractor-sub">${escapeHtml(b.scopeSummary)}</p>
+              </div>
+              <div class="contractor-rate">
+                <span>Expected Completion</span>
+                <strong>${escapeHtml(b.expectedFinishDate)} (${escapeHtml(finishCountdown)})</strong>
+              </div>
+            </div>
+
+            ${contractorPanelHtml}
+
+            <div class="booking-meta-grid">
+              <div><small>Customer</small><strong>${escapeHtml(b.customerName)}</strong></div>
+              <div><small>Phone</small><strong>${escapeHtml(b.customerPhone)}</strong></div>
+              <div><small>Location</small><strong>${escapeHtml(b.address)}, ${escapeHtml(b.city)}</strong></div>
+              <div><small>Site Visit Slot</small><strong>${escapeHtml(b.visitDate)} · ${escapeHtml(b.visitSlot)}</strong></div>
+            </div>
+
+            <div class="payment-panel">
+              <div class="payment-stats">
+                <div>
+                  <small>Total Project Budget</small>
+                  <strong>${TaameerEstimator.formatPKR(total)}</strong>
+                </div>
+                <div>
+                  <small>Submitted (Paid)</small>
+                  <strong class="text-paid">${TaameerEstimator.formatPKR(paid)} (${paidPct}%)</strong>
+                </div>
+                <div>
+                  <small>Remaining Balance</small>
+                  <strong class="text-left">${TaameerEstimator.formatPKR(remaining)}</strong>
+                </div>
+                <div>
+                  <small>Finish Date</small>
+                  <strong>${escapeHtml(b.expectedFinishDate)}</strong>
+                </div>
+              </div>
+              <div class="payment-bar">
+                <div class="payment-fill" style="width: ${paidPct}%"></div>
+              </div>
+              ${
+                !isCancelled && remaining > 0
+                  ? `<div class="payment-inline-form">
+                      <input type="number" min="1000" max="${remaining}" step="1000" placeholder="Add payment (PKR)" class="payment-amount-input" data-id="${escapeHtml(b.id)}" data-max="${remaining}" aria-label="Payment amount in PKR for ${escapeHtml(b.id)}" />
+                      <button type="button" class="btn btn-secondary btn-sm submit-payment-btn" data-id="${escapeHtml(b.id)}">Submit Payment</button>
+                      <span class="payment-hint">Max remaining: ${TaameerEstimator.formatPKR(remaining)}</span>
+                      <span class="field-error payment-error" data-error-for="${escapeHtml(b.id)}"></span>
+                    </div>`
+                  : ""
+              }
+            </div>
+
+            <div class="milestone-track">
+              <div class="milestone-track-head">
+                <span>Project Milestones (${doneCount}/${b.milestones.length} Completed)</span>
+                <span>${pct}%</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill" style="width: ${pct}%"></div>
+              </div>
+              <div class="milestone-steps">
+                ${b.milestones
+                  .map((m) => `<span class="milestone-chip ${m.done ? "is-done" : ""}">${m.done ? "✓ " : ""}${escapeHtml(m.label)}</span>`)
+                  .join("")}
+              </div>
+            </div>
+
+            <div class="booking-card-actions">
+              <span class="section-note">Visit Fee: <strong>${TaameerEstimator.formatPKR(b.visitFeePkr)}</strong>${b.notes ? " · Note: " + escapeHtml(b.notes) : ""}</span>
+              <div class="booking-action-group">
+                ${
+                  !isCancelled && !isCompleted
+                    ? `<button type="button" class="btn btn-primary btn-sm advance-milestone-btn" data-id="${escapeHtml(b.id)}">Advance Milestone</button>`
+                    : ""
+                }
+                ${
+                  !isCancelled && !isCompleted
+                    ? `<a href="./book.html?edit=${encodeURIComponent(b.id)}" class="btn btn-secondary btn-sm">Edit / Reschedule</a>`
+                    : ""
+                }
+                ${
+                  isInspectionPhase
+                    ? `<button type="button" class="btn btn-danger-outline cancel-booking-btn" data-id="${escapeHtml(b.id)}">Cancel Booking</button>`
+                    : ""
+                }
+                ${
+                  isCancelled || isCompleted
+                    ? `<button type="button" class="btn btn-danger-outline remove-booking-btn" data-id="${escapeHtml(b.id)}">Remove</button>`
+                    : ""
+                }
+              </div>
+            </div>
+          </article>`;
+        })
+        .join("");
+    }
+
+    $("booking-search").addEventListener("input", renderBookingsDashboard);
+    $("booking-filter-mode").addEventListener("change", renderBookingsDashboard);
+    $("booking-filter-status").addEventListener("change", renderBookingsDashboard);
+
+    $("bookings-list").addEventListener("click", (e) => {
+      const payBtn = e.target.closest(".submit-payment-btn");
+      if (payBtn) {
+        const id = payBtn.dataset.id;
+        const input = document.querySelector(`.payment-amount-input[data-id="${id}"]`);
+        const errEl = document.querySelector(`.payment-error[data-error-for="${id}"]`);
+        const amount = input ? Number(input.value) : 0;
+        const maxRemaining = input ? Number(input.dataset.max) : Infinity;
+
+        if (!Number.isFinite(amount) || amount <= 0) {
+          if (errEl) errEl.textContent = "Enter a valid positive PKR amount.";
+          if (input) {
+            input.classList.add("is-invalid");
+            input.focus();
+          }
+          return;
+        }
+        if (amount > maxRemaining) {
+          if (errEl) errEl.textContent = `Amount exceeds remaining balance (${TaameerEstimator.formatPKR(maxRemaining)}).`;
+          if (input) {
+            input.classList.add("is-invalid");
+            input.focus();
+          }
+          return;
+        }
+        TaameerStorage.recordPayment(id, amount);
+        renderBookingsDashboard();
+        return;
+      }
+
+      const advBtn = e.target.closest(".advance-milestone-btn");
+      if (advBtn) {
+        TaameerStorage.advanceMilestone(advBtn.dataset.id);
+        renderBookingsDashboard();
+        return;
+      }
+
+      const cancelBtn = e.target.closest(".cancel-booking-btn");
+      if (cancelBtn) {
+        TaameerStorage.cancelBooking(cancelBtn.dataset.id);
+        renderBookingsDashboard();
+        return;
+      }
+
+      const removeBtn = e.target.closest(".remove-booking-btn");
+      if (removeBtn) {
+        TaameerStorage.deleteBooking(removeBtn.dataset.id);
+        renderBookingsDashboard();
+      }
+    });
+
+    renderBookingsDashboard();
+  }
 
   // Bootstrap all pages cleanly
   async function boot() {
@@ -1053,6 +1335,7 @@
     initStudioPage();
     initContractorsPage();
     initBookingPage();
+    initBookingsDashboardPage();
   }
 
   document.addEventListener("DOMContentLoaded", boot);
