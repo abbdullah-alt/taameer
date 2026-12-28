@@ -299,6 +299,38 @@ const TaameerStorage = (function () {
     }
   }
 
+  function hasSlotConflict(contractorId, visitDate, visitSlot, excludeBookingId) {
+    if (!contractorId || !visitDate || !visitSlot) return false;
+    const bookings = loadBookings();
+    for (let i = 0; i < bookings.length; i += 1) {
+      const b = bookings[i];
+      if (excludeBookingId && b.id === excludeBookingId) continue;
+      if (b.status === "Cancelled") continue;
+      if (
+        b.contractorId === contractorId &&
+        b.visitDate === visitDate &&
+        b.visitSlot === visitSlot
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function getTakenSlots(contractorId, visitDate, excludeBookingId) {
+    const taken = new Set();
+    if (!contractorId || !visitDate) return taken;
+    const bookings = loadBookings();
+    for (let i = 0; i < bookings.length; i += 1) {
+      const b = bookings[i];
+      if (excludeBookingId && b.id === excludeBookingId) continue;
+      if (b.status === "Cancelled") continue;
+      if (b.contractorId === contractorId && b.visitDate === visitDate) {
+        taken.add(b.visitSlot);
+      }
+    }
+    return taken;
+  }
 
   function generateId(bookings) {
     let maxNum = 1000;
@@ -356,6 +388,27 @@ const TaameerStorage = (function () {
     return null;
   }
 
+  function cancelBooking(bookingId) {
+    const bookings = loadBookings();
+    const target = bookings.find((b) => b.id === bookingId);
+    if (!target) return null;
+    const doneCount = Array.isArray(target.milestones)
+      ? target.milestones.filter((m) => m.done).length
+      : 0;
+    const isInspectionPhase =
+      target.status !== "Cancelled" &&
+      target.status !== "Completed" &&
+      (target.status === "Confirmed" || doneCount === 0);
+    if (!isInspectionPhase) return null;
+    return updateBooking(bookingId, { status: "Cancelled" });
+  }
+
+  function deleteBooking(bookingId) {
+    const bookings = loadBookings();
+    const updated = bookings.filter((b) => b.id !== bookingId);
+    saveBookings(updated);
+    return updated.length !== bookings.length;
+  }
 
   function advanceMilestone(bookingId) {
     const bookings = loadBookings();
@@ -374,12 +427,36 @@ const TaameerStorage = (function () {
     return null;
   }
 
+  function recordPayment(bookingId, amountPkr) {
+    const amount = Number(amountPkr);
+    if (!Number.isFinite(amount) || amount <= 0) return null;
+    const bookings = loadBookings();
+    for (let i = 0; i < bookings.length; i += 1) {
+      const b = bookings[i];
+      if (b.id !== bookingId || b.status === "Cancelled") continue;
+      const total = Number(b.estimatedPkr) || 0;
+      const updatedPaid = Math.min(total, (Number(b.paidPkr) || 0) + Math.round(amount));
+      b.paidPkr = updatedPaid;
+      if (b.status === "Confirmed" && updatedPaid > (Number(b.visitFeePkr) || 0)) {
+        b.status = "In Progress";
+      }
+      saveBookings(bookings);
+      return b;
+    }
+    return null;
+  }
+
   return {
     loadBookings,
     saveBookings,
+    hasSlotConflict,
+    getTakenSlots,
     addBooking,
     updateBooking,
+    cancelBooking,
+    deleteBooking,
     advanceMilestone,
+    recordPayment,
     toLocalDateISO,
     getFutureDateISO,
     daysRemainingUntil,
