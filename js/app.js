@@ -86,6 +86,181 @@
     });
   }
 
+  // Studio Page Controller
+  function initStudioPage() {
+    if (!$("panel-renovate")) return;
+
+    let renovateViewMode = "3d";
+    let renovateIsAfter = true;
+    let scratchViewMode = "3d";
+
+    function switchStudioTab(mode) {
+      const isRenovate = mode === "renovate";
+      $("tab-renovate").classList.toggle("is-active", isRenovate);
+      $("tab-renovate").setAttribute("aria-selected", String(isRenovate));
+      $("tab-scratch").classList.toggle("is-active", !isRenovate);
+      $("tab-scratch").setAttribute("aria-selected", String(!isRenovate));
+      $("panel-renovate").classList.toggle("is-hidden", !isRenovate);
+      $("panel-scratch").classList.toggle("is-hidden", isRenovate);
+      if (window.Taameer3D) {
+        if (isRenovate) window.Taameer3D.resizeRoom();
+        else window.Taameer3D.resizeHouse();
+      }
+    }
+
+    let sliderPercent = 55;
+
+    function setBeforeAfterPosition(pct) {
+      sliderPercent = Math.max(5, Math.min(95, Math.round(pct)));
+      $("ba-after-layer").style.clipPath = `inset(0 0 0 ${sliderPercent}%)`;
+      $("ba-divider").style.left = `${sliderPercent}%`;
+      $("before-after-stage").setAttribute("aria-valuenow", String(sliderPercent));
+    }
+
+    function initInteractiveBeforeAfterDrag() {
+      const stage = $("before-after-stage");
+      let isDragging = false;
+
+      function updateFromClientX(clientX) {
+        const rect = stage.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const pct = ((clientX - rect.left) / rect.width) * 100;
+        setBeforeAfterPosition(pct);
+      }
+
+      stage.addEventListener("pointerdown", (e) => {
+        isDragging = true;
+        stage.setPointerCapture(e.pointerId);
+        updateFromClientX(e.clientX);
+      });
+
+      stage.addEventListener("pointermove", (e) => {
+        if (!isDragging) return;
+        updateFromClientX(e.clientX);
+      });
+
+      stage.addEventListener("pointerup", (e) => {
+        isDragging = false;
+        if (stage.hasPointerCapture(e.pointerId)) {
+          stage.releasePointerCapture(e.pointerId);
+        }
+      });
+
+      stage.addEventListener("pointercancel", () => {
+        isDragging = false;
+      });
+
+      stage.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          setBeforeAfterPosition(sliderPercent - 5);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          setBeforeAfterPosition(sliderPercent + 5);
+        }
+      });
+    }
+
+    function updateRenovateStudio() {
+      const roomType = $("renovate-room-type").value;
+      const styleKey = $("renovate-style").value;
+      const lengthFt = $("room-length").value;
+      const widthFt = $("room-width").value;
+      const addonInputs = document.querySelectorAll(".renovate-addon:checked");
+      const addons = [];
+      for (let i = 0; i < addonInputs.length; i += 1) addons.push(addonInputs[i].value);
+
+      currentRenovateEstimate = TaameerEstimator.calculateRenovation({
+        roomType,
+        styleKey,
+        paletteKey: selectedRenovatePalette,
+        lengthFt,
+        widthFt,
+        addons,
+      });
+
+      $("preview-style-badge").textContent = `${currentRenovateEstimate.styleLabel} · ${currentRenovateEstimate.palette.name}`;
+      $("renovate-palette-name").textContent = currentRenovateEstimate.palette.name;
+
+      if (uploadedPhotoDataUrl) {
+        if ($("renovate-3d-wrap")) $("renovate-3d-wrap").classList.add("is-hidden");
+        if ($("clear-room-photo-btn")) $("clear-room-photo-btn").classList.remove("is-hidden");
+        $("before-after-stage").classList.remove("is-hidden");
+        $("before-img").src = uploadedPhotoDataUrl;
+        $("after-img").src = uploadedPhotoDataUrl;
+        $("after-img").style.filter = currentRenovateEstimate.styleFilter;
+        $("ba-style-overlay").style.background = currentRenovateEstimate.palette.overlay;
+        $("ba-style-overlay").style.opacity = "0.38";
+      } else {
+        if ($("renovate-3d-wrap")) $("renovate-3d-wrap").classList.remove("is-hidden");
+        if ($("clear-room-photo-btn")) $("clear-room-photo-btn").classList.add("is-hidden");
+        $("before-after-stage").classList.add("is-hidden");
+        const use3D = renovateViewMode === "3d" && Boolean(window.Taameer3D);
+        if (use3D) {
+          $("renovate-3d-canvas").classList.remove("is-hidden");
+          if ($("renovate-fallback-img")) $("renovate-fallback-img").classList.add("is-hidden");
+          if ($("renovate-3d-hint")) $("renovate-3d-hint").classList.remove("is-hidden");
+          if ($("room-3d-walls-btn")) $("room-3d-walls-btn").classList.remove("is-hidden");
+          window.Taameer3D.updateRoom(currentRenovateEstimate);
+        } else if ($("renovate-fallback-img")) {
+          $("renovate-3d-canvas").classList.add("is-hidden");
+          $("renovate-fallback-img").classList.remove("is-hidden");
+          if ($("renovate-3d-hint")) $("renovate-3d-hint").classList.add("is-hidden");
+          if ($("room-3d-walls-btn")) $("room-3d-walls-btn").classList.add("is-hidden");
+          $("renovate-fallback-img").src = TaameerRenderer.renderInterior({
+            roomType,
+            isAfter: renovateIsAfter,
+            palette: currentRenovateEstimate.palette,
+            styleKey,
+            addons: currentRenovateEstimate.addons,
+          });
+        }
+      }
+
+      $("renovate-total-pkr").textContent = TaameerEstimator.formatPKR(currentRenovateEstimate.totalPkr);
+      $("renovate-meta").textContent = `${currentRenovateEstimate.areaSqFt} sq. ft. (${currentRenovateEstimate.dimensions}) · Est. ${currentRenovateEstimate.durationText}`;
+      $("renovate-boq-list").innerHTML = currentRenovateEstimate.items
+        .map((item) => `<li><span>${escapeHtml(item.label)}</span><span>${TaameerEstimator.formatPKR(item.amount)}</span></li>`)
+        .join("");
+    }
+
+    function selectRenovatePalette(key) {
+      selectedRenovatePalette = key;
+      renderPaletteSwatches("renovate-swatch-row", selectedRenovatePalette, selectRenovatePalette);
+      updateRenovateStudio();
+    }
+
+    initInteractiveBeforeAfterDrag();
+
+    $("room-photo-input").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === "string") {
+          uploadedPhotoDataUrl = reader.result;
+          updateRenovateStudio();
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    if ($("clear-room-photo-btn")) {
+      $("clear-room-photo-btn").addEventListener("click", () => {
+        uploadedPhotoDataUrl = null;
+        $("room-photo-input").value = "";
+        updateRenovateStudio();
+      });
+    }
+
+    ["renovate-room-type", "renovate-style", "room-length", "room-width"].forEach((id) => {
+      $(id).addEventListener("change", updateRenovateStudio);
+      $(id).addEventListener("input", updateRenovateStudio);
+    });
+
+    renderPaletteSwatches("renovate-swatch-row", selectedRenovatePalette, selectRenovatePalette);
+    updateRenovateStudio();
+  }
 
   // Bootstrap all pages cleanly
   async function boot() {
@@ -128,6 +303,7 @@
       $("metric-contractors").textContent = String(contractors.length);
     }
 
+    initStudioPage();
   }
 
   document.addEventListener("DOMContentLoaded", boot);
