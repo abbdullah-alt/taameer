@@ -519,6 +519,495 @@
     updateScratchStudio();
   }
 
+  // Contractors Directory Page Controller
+  function initContractorsPage() {
+    if (!$("contractors-grid")) return;
+
+    function renderContractors() {
+      const query = $("contractor-search").value.trim().toLowerCase();
+      const city = $("contractor-city-filter").value;
+      const mode = $("contractor-mode-filter").value;
+      const specialty = $("contractor-specialty-filter").value;
+
+      const filtered = contractors.filter((c) => {
+        if (city !== "all" && c.city !== city) return false;
+        if (mode !== "all" && !c.modes.includes(mode)) return false;
+        if (specialty !== "all" && c.specialty !== specialty) return false;
+        if (query) {
+          const haystack = [c.name, c.lead, c.city, c.specialty, ...c.areas, ...c.tags].join(" ").toLowerCase();
+          if (!haystack.includes(query)) return false;
+        }
+        return true;
+      });
+
+      $("contractor-results-count").textContent = `Showing ${filtered.length} of ${contractors.length} verified contractors`;
+      const grid = $("contractors-grid");
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="empty-state">No contractors matched your filters. Try clearing the search or choosing "All Cities".</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered
+        .map(
+          (c) => `
+        <article class="contractor-card">
+          <div class="contractor-head">
+            <div>
+              <h3>${escapeHtml(c.name)}</h3>
+              <p class="contractor-sub">${escapeHtml(c.lead)} · ${escapeHtml(c.city)}</p>
+            </div>
+            <span class="rating-badge">★ ${c.rating.toFixed(1)}</span>
+          </div>
+          <span class="pill pill-success">${escapeHtml(c.badge)}</span>
+          <p class="contractor-bio">${escapeHtml(c.bio)}</p>
+          <div class="contractor-stats">
+            <div><strong>${c.completedJobs}</strong><span>Jobs Done</span></div>
+            <div><strong>${c.onTimeRate}%</strong><span>On-Time</span></div>
+            <div><strong>${c.experienceYears} yrs</strong><span>Experience</span></div>
+          </div>
+          <div class="tag-row">
+            ${c.tags.map((t) => `<span class="tag">${escapeHtml(t)}</span>`).join("")}
+          </div>
+          <div class="contractor-footer">
+            <div class="contractor-rate">
+              <span>Site Visit: ${TaameerEstimator.formatPKR(c.visitFeePkr)}</span>
+              <strong>${escapeHtml(c.rateLabel)}</strong>
+            </div>
+            <a href="./book.html?contractor=${encodeURIComponent(c.id)}" class="btn btn-primary btn-sm">
+              Book Now
+            </a>
+          </div>
+        </article>`
+        )
+        .join("");
+    }
+
+    $("contractor-search").addEventListener("input", renderContractors);
+    $("contractor-city-filter").addEventListener("change", renderContractors);
+    $("contractor-mode-filter").addEventListener("change", renderContractors);
+    $("contractor-specialty-filter").addEventListener("change", renderContractors);
+    renderContractors();
+  }
+
+  // Booking Page Controller
+  function initBookingPage() {
+    if (!$("booking-form")) return;
+
+    function getContractorById(id) {
+      for (let i = 0; i < contractors.length; i += 1) {
+        if (contractors[i].id === id) return contractors[i];
+      }
+      return null;
+    }
+
+    function showFormAlert(message, type) {
+      const box = $("form-alert");
+      box.textContent = message;
+      box.className = "alert " + (type === "error" ? "alert-error" : "alert-success");
+    }
+
+    function clearFormAlert() {
+      const box = $("form-alert");
+      box.textContent = "";
+      box.className = "alert is-hidden";
+    }
+
+    function setFieldError(inputId, errorId, message) {
+      const input = $(inputId);
+      const err = $(errorId);
+      if (message) {
+        input.classList.add("is-invalid");
+        err.textContent = message;
+      } else {
+        input.classList.remove("is-invalid");
+        err.textContent = "";
+      }
+    }
+
+    function clearAllFieldErrors() {
+      [
+        ["booking-mode", "err-booking-mode"],
+        ["booking-contractor", "err-booking-contractor"],
+        ["customer-name", "err-customer-name"],
+        ["customer-phone", "err-customer-phone"],
+        ["booking-city", "err-booking-city"],
+        ["booking-address", "err-booking-address"],
+        ["visit-date", "err-visit-date"],
+        ["visit-slot", "err-visit-slot"],
+      ].forEach(([i, e]) => setFieldError(i, e, ""));
+    }
+
+    function getDefaultScopeForMode(mode) {
+      if (mode === "scratch") {
+        return TaameerEstimator.calculateFromScratch({
+          plotSizeKey: "5-marla",
+          floorLevelId: "g1",
+          designId: "modern-box",
+          tier: "turnkey-a",
+          paletteKey: "sandstone-walnut",
+          includePool: false,
+        });
+      }
+      return TaameerEstimator.calculateRenovation({
+        roomType: "TV Lounge",
+        styleKey: "walnut-wpc",
+        paletteKey: "sandstone-walnut",
+        lengthFt: 16,
+        widthFt: 14,
+        addons: ["paint", "wpc", "ceiling"],
+      });
+    }
+
+    function populateContractorDropdown() {
+      const select = $("booking-contractor");
+      const mode = $("booking-mode").value;
+      const previous = select.value;
+      const eligible = contractors.filter((c) => c.modes.includes(mode));
+      select.innerHTML = `<option value="">-- Choose a verified contractor --</option>`;
+      for (let i = 0; i < eligible.length; i += 1) {
+        const c = eligible[i];
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        opt.textContent = `${c.name} (${c.city} · ${c.specialty})`;
+        select.appendChild(opt);
+      }
+      if (previous && eligible.some((c) => c.id === previous)) {
+        select.value = previous;
+      }
+    }
+
+    function renderMatchedContractorsForJob() {
+      const mode = $("booking-mode").value;
+      const city = $("booking-city").value;
+      const visitDate = $("visit-date").value;
+      const visitSlot = $("visit-slot").value;
+      const selectedId = $("booking-contractor").value;
+      const editingId = $("editing-booking-id").value || null;
+
+      const sameCityAndMode = contractors.filter((c) => c.modes.includes(mode) && c.city === city);
+      const otherCitySameMode = contractors.filter((c) => c.modes.includes(mode) && c.city !== city);
+      const matched = [...sameCityAndMode, ...otherCitySameMode].slice(0, 6);
+
+      $("matched-contractors-count").textContent = `${matched.length} Verified Contractors Available`;
+      $("matched-contractors-list").innerHTML = matched
+        .map((c) => {
+          const isBusy =
+            visitDate && visitSlot
+              ? TaameerStorage.hasSlotConflict(c.id, visitDate, visitSlot, editingId)
+              : false;
+          const slotText = isBusy
+            ? "Booked at this slot"
+            : visitDate && visitSlot
+            ? "Slot Available"
+            : `★ ${c.rating.toFixed(1)} · ${c.onTimeRate}% On-Time`;
+
+          return `
+            <button type="button" class="matched-option ${c.id === selectedId ? "is-selected" : ""}" data-contractor-id="${escapeHtml(c.id)}">
+              <strong>${escapeHtml(c.name)}</strong>
+              <span>${escapeHtml(c.city)} · Visit ${TaameerEstimator.formatPKR(c.visitFeePkr)}</span>
+              <span class="matched-slot-pill ${isBusy ? "is-busy" : ""}">${escapeHtml(slotText)}</span>
+            </button>`;
+        })
+        .join("");
+    }
+
+    function updateBookingSummary() {
+      const mode = $("booking-mode").value;
+      const contractor = getContractorById($("booking-contractor").value);
+      const visitDate = $("visit-date").value;
+      const visitSlot = $("visit-slot").value;
+      const editingId = $("editing-booking-id").value || null;
+
+      if (!activeBookingScope || activeBookingScope.mode !== mode) {
+        activeBookingScope = getDefaultScopeForMode(mode);
+      }
+
+      $("summary-mode-pill").textContent = mode === "scratch" ? "Build from Scratch" : "Renovate / Decorate";
+      $("summary-scope-text").textContent = activeBookingScope.scopeSummary;
+
+      const projectPkr = activeBookingScope.totalPkr || 0;
+      const visitFee = contractor ? contractor.visitFeePkr : 0;
+
+      $("summary-contractor-text").textContent = contractor
+        ? `${contractor.name} (${contractor.city})`
+        : "Select a contractor to see visit fee";
+      $("summary-project-pkr").textContent = TaameerEstimator.formatPKR(projectPkr);
+      $("summary-visit-fee").textContent = TaameerEstimator.formatPKR(visitFee);
+      $("summary-due-now").textContent = TaameerEstimator.formatPKR(visitFee);
+
+      const statusEl = $("summary-slot-status");
+      if (!contractor || !visitDate || !visitSlot) {
+        statusEl.textContent = "Choose contractor, date & time slot";
+        statusEl.className = "slot-ok";
+      } else if (TaameerStorage.hasSlotConflict(contractor.id, visitDate, visitSlot, editingId)) {
+        statusEl.textContent = "Conflict! This contractor is already booked at this slot.";
+        statusEl.className = "slot-conflict";
+      } else {
+        statusEl.textContent = `Available — ${visitDate} (${visitSlot})`;
+        statusEl.className = "slot-ok";
+      }
+    }
+
+    function refreshAvailableSlots() {
+      const contractorId = $("booking-contractor").value;
+      const visitDate = $("visit-date").value;
+      const editingId = $("editing-booking-id").value || null;
+      const slotSelect = $("visit-slot");
+      const previousSlot = slotSelect.value;
+
+      const taken = TaameerStorage.getTakenSlots(contractorId, visitDate, editingId);
+      slotSelect.innerHTML = `<option value="">-- Select time slot --</option>`;
+
+      for (let i = 0; i < timeSlots.length; i += 1) {
+        const slot = timeSlots[i];
+        const isTaken = taken.has(slot);
+        const opt = document.createElement("option");
+        opt.value = slot;
+        opt.textContent = isTaken ? `${slot} (Already Booked)` : `${slot} (Available)`;
+        if (isTaken) opt.dataset.booked = "true";
+        slotSelect.appendChild(opt);
+      }
+
+      if (previousSlot && timeSlots.includes(previousSlot)) slotSelect.value = previousSlot;
+      renderMatchedContractorsForJob();
+      updateBookingSummary();
+    }
+
+    function validateBookingForm() {
+      clearAllFieldErrors();
+      let isValid = true;
+      const mode = $("booking-mode").value;
+      const contractorId = $("booking-contractor").value;
+      const contractor = getContractorById(contractorId);
+      const customerName = $("customer-name").value.trim();
+      const customerPhone = $("customer-phone").value.trim();
+      const city = $("booking-city").value;
+      const address = $("booking-address").value.trim();
+      const visitDate = $("visit-date").value;
+      const visitSlot = $("visit-slot").value;
+      const editingId = $("editing-booking-id").value || null;
+
+      if (!contractorId || !contractor) {
+        setFieldError("booking-contractor", "err-booking-contractor", "Please select a verified contractor.");
+        isValid = false;
+      } else {
+        if (!contractor.modes.includes(mode)) {
+          setFieldError(
+            "booking-contractor",
+            "err-booking-contractor",
+            `${contractor.name} does not offer ${mode === "scratch" ? "Build from Scratch" : "Room Makeover"}.`
+          );
+          isValid = false;
+        }
+        if (city && contractor.city !== city) {
+          setFieldError(
+            "booking-city",
+            "err-booking-city",
+            `${contractor.name} operates in ${contractor.city}. Please match the city or pick a ${city} contractor.`
+          );
+          isValid = false;
+        }
+      }
+      if (customerName.length < 3) {
+        setFieldError("customer-name", "err-customer-name", "Enter your full name (at least 3 characters).");
+        isValid = false;
+      }
+      if (!/^(03\d{2}-?\d{7}|\+923\d{9})$/.test(customerPhone)) {
+        setFieldError("customer-phone", "err-customer-phone", "Use a valid Pakistani mobile (e.g. 0300-1234567).");
+        isValid = false;
+      }
+      if (!city) {
+        setFieldError("booking-city", "err-booking-city", "Please choose a city.");
+        isValid = false;
+      }
+      if (address.length < 5) {
+        setFieldError("booking-address", "err-booking-address", "Enter your sector, society, or street address.");
+        isValid = false;
+      }
+      const todayISO = TaameerStorage.toLocalDateISO(new Date());
+      if (!visitDate) {
+        setFieldError("visit-date", "err-visit-date", "Please select a site visit date.");
+        isValid = false;
+      } else if (visitDate < todayISO) {
+        setFieldError("visit-date", "err-visit-date", "Visit date cannot be in the past.");
+        isValid = false;
+      }
+      if (!visitSlot) {
+        setFieldError("visit-slot", "err-visit-slot", "Please choose a time slot.");
+        isValid = false;
+      } else if (contractorId && visitDate && TaameerStorage.hasSlotConflict(contractorId, visitDate, visitSlot, editingId)) {
+        setFieldError(
+          "visit-slot",
+          "err-visit-slot",
+          "Double booking prevented: this contractor is already booked for that date & time slot."
+        );
+        showFormAlert("Slot Conflict Detected: Pick another available contractor above or choose a different slot.", "error");
+        isValid = false;
+      }
+      return isValid;
+    }
+
+    function resetForm() {
+      $("booking-form").reset();
+      $("editing-booking-id").value = "";
+      $("booking-form-heading").textContent = "Book a Contractor Site Visit & Lock Your Estimate";
+      $("submit-booking-btn").textContent = "Confirm Booking & Save";
+      $("cancel-edit-btn").classList.add("is-hidden");
+      $("visit-date").value = TaameerStorage.getFutureDateISO(1);
+      clearAllFieldErrors();
+      refreshAvailableSlots();
+    }
+
+    $("booking-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      clearFormAlert();
+      if (!validateBookingForm()) {
+        if ($("form-alert").classList.contains("is-hidden")) {
+          showFormAlert("Please fix the highlighted form errors before confirming your booking.", "error");
+        }
+        return;
+      }
+
+      const mode = $("booking-mode").value;
+      const contractor = getContractorById($("booking-contractor").value);
+      const editingId = $("editing-booking-id").value || null;
+      const scope = activeBookingScope || getDefaultScopeForMode(mode);
+
+      const payload = {
+        mode,
+        contractorId: contractor.id,
+        contractorName: contractor.name,
+        customerName: $("customer-name").value.trim(),
+        customerPhone: $("customer-phone").value.trim(),
+        city: $("booking-city").value,
+        address: $("booking-address").value.trim(),
+        visitDate: $("visit-date").value,
+        visitSlot: $("visit-slot").value,
+        scopeSummary: scope.scopeSummary,
+        estimatedPkr: scope.totalPkr || 0,
+        estimatedDurationDays:
+          mode === "scratch"
+            ? scope.tier === "grey"
+              ? 150
+              : scope.plotSizeKey === "1-kanal"
+              ? 365
+              : 240
+            : scope.addons && scope.addons.length >= 4
+            ? 14
+            : 10,
+        visitFeePkr: contractor.visitFeePkr,
+        notes: $("project-notes").value.trim(),
+      };
+
+      if (editingId) {
+        const updated = TaameerStorage.updateBooking(editingId, payload);
+        resetForm();
+        showFormAlert(`Booking ${updated.id} updated! Open "My Projects" to view your updated timeline.`, "success");
+      } else {
+        const created = TaameerStorage.addBooking(payload);
+        resetForm();
+        showFormAlert(
+          `Booking ${created.id} confirmed with ${contractor.name} for ${created.visitDate} (${created.visitSlot}). Open "My Projects" to track milestones & payments.`,
+          "success"
+        );
+      }
+      syncGlobalCounters();
+    });
+
+    $("matched-contractors-list").addEventListener("click", (e) => {
+      const btn = e.target.closest(".matched-option");
+      if (!btn) return;
+      const contractor = getContractorById(btn.dataset.contractorId);
+      if (!contractor) return;
+      $("booking-contractor").value = contractor.id;
+      $("booking-city").value = contractor.city;
+      refreshAvailableSlots();
+    });
+
+    $("booking-mode").addEventListener("change", () => {
+      activeBookingScope = getDefaultScopeForMode($("booking-mode").value);
+      populateContractorDropdown();
+      refreshAvailableSlots();
+    });
+    $("booking-city").addEventListener("change", renderMatchedContractorsForJob);
+    $("booking-contractor").addEventListener("change", () => {
+      const c = getContractorById($("booking-contractor").value);
+      if (c) $("booking-city").value = c.city;
+      refreshAvailableSlots();
+    });
+    $("visit-date").addEventListener("change", refreshAvailableSlots);
+    $("visit-slot").addEventListener("change", () => {
+      renderMatchedContractorsForJob();
+      updateBookingSummary();
+    });
+    $("reset-booking-btn").addEventListener("click", () => {
+      clearFormAlert();
+      resetForm();
+    });
+    $("cancel-edit-btn").addEventListener("click", () => {
+      clearFormAlert();
+      resetForm();
+    });
+
+    // Hydrate from URL params or saved studio draft
+    populateContractorDropdown();
+    $("visit-date").min = TaameerStorage.toLocalDateISO(new Date());
+    $("visit-date").value = TaameerStorage.getFutureDateISO(1);
+
+    const params = new URLSearchParams(window.location.search);
+    const editId = params.get("edit");
+    const preselectedContractor = params.get("contractor");
+    const modeParam = params.get("mode");
+    const savedDraft = loadDraftScope();
+
+    if (editId) {
+      const target = TaameerStorage.loadBookings().find((b) => b.id === editId);
+      if (target) {
+        $("editing-booking-id").value = target.id;
+        $("booking-mode").value = target.mode;
+        $("booking-contractor").value = target.contractorId;
+        $("customer-name").value = target.customerName;
+        $("customer-phone").value = target.customerPhone;
+        $("booking-city").value = target.city;
+        $("booking-address").value = target.address;
+        $("visit-date").value = target.visitDate;
+        $("project-notes").value = target.notes || "";
+        activeBookingScope = {
+          mode: target.mode,
+          scopeSummary: target.scopeSummary,
+          totalPkr: target.estimatedPkr,
+        };
+        $("booking-form-heading").textContent = `Update / Reschedule Booking ${target.id}`;
+        $("submit-booking-btn").textContent = "Save Booking Changes";
+        $("cancel-edit-btn").classList.remove("is-hidden");
+        refreshAvailableSlots();
+        $("visit-slot").value = target.visitSlot;
+        updateBookingSummary();
+        return;
+      }
+    }
+
+    if (savedDraft) {
+      activeBookingScope = savedDraft;
+      $("booking-mode").value = modeParam || savedDraft.mode || "renovate";
+    } else if (modeParam === "scratch" || modeParam === "renovate") {
+      $("booking-mode").value = modeParam;
+      activeBookingScope = getDefaultScopeForMode(modeParam);
+    }
+
+    if (preselectedContractor) {
+      const c = getContractorById(preselectedContractor);
+      if (c) {
+        $("booking-contractor").value = c.id;
+        $("booking-city").value = c.city;
+        if (c.modes.length === 1) $("booking-mode").value = c.modes[0];
+      }
+    }
+
+    refreshAvailableSlots();
+  }
+
 
   // Bootstrap all pages cleanly
   async function boot() {
@@ -562,6 +1051,8 @@
     }
 
     initStudioPage();
+    initContractorsPage();
+    initBookingPage();
   }
 
   document.addEventListener("DOMContentLoaded", boot);
