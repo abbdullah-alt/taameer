@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — Taameer</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23a34824'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Georgia,serif' font-size='20' font-weight='700' fill='%23ffffff'%3ET%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+  <style>
+    .admin-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; margin: 1.5rem 0 2rem; }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.2rem 1.3rem; backdrop-filter: blur(18px); }
+    .kpi small { color: var(--ink-muted); font-weight: 600; font-size: 0.74rem; letter-spacing: 0.02em; }
+    .kpi strong { display: block; font-size: 1.75rem; font-weight: 600; font-variant-numeric: tabular-nums; color: #fff; margin-top: 0.3rem; letter-spacing: -0.03em; }
+    .admin-tabs { display: flex; gap: 0.45rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+    .admin-tab { border: 1px solid var(--border-strong); background: var(--surface-alt); color: var(--ink-secondary); padding: 0.55rem 1.1rem; border-radius: var(--radius-pill); font-weight: 600; cursor: pointer; transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out), color 180ms var(--ease-out), transform 140ms var(--ease-out); }
+    .admin-tab:active { transform: scale(0.97); }
+    .admin-tab.is-active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow-x: auto; margin-bottom: 2rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 0.85rem 1rem; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: var(--bg-elevated); color: var(--ink-muted); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.03em; }
+    .mini-btn { padding: 0.34rem 0.7rem; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--surface-alt); color: var(--ink); cursor: pointer; font-size: 0.76rem; font-weight: 600; transition: background-color 160ms var(--ease-out), transform 140ms var(--ease-out); }
+    .mini-btn:active { transform: scale(0.96); }
+    .mini-btn.danger { border-color: rgba(248, 113, 113, 0.3); background: var(--danger-bg); color: var(--danger); }
+    .add-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1.25rem; }
+    .add-grid input, .add-grid select { padding: 0.62rem 0.8rem; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: #0d0f14; color: var(--ink); }
+  </style>
+</head>
+<body data-page="admin">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="./index.html" class="brand"><span class="brand-mark">T</span><span class="brand-text"><strong>Taameer</strong><small>Admin Control Center</small></span></a>
+      <nav class="primary-nav" id="primary-nav">
+        <a href="./index.html">Home</a>
+        <a href="./studio.html">Design Studio</a>
+        <a href="./contractors.html">Contractors</a>
+        <a href="./book.html">Book Contractor</a>
+        <a href="./bookings.html">My Projects</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding:2rem 0 4rem;">
+    <p class="eyebrow">Role-Based Admin Panel · MySQL Live CRUD</p>
+    <h1 style="font-family:'Fraunces',serif;font-size:2.1rem;margin-bottom:0.4rem;">Platform Operations</h1>
+    <p id="admin-status" style="color:#57534e;font-size:0.95rem;">Checking administrator access...</p>
+
+    <div id="admin-content" style="display:none;">
+      <section class="admin-kpis" id="kpi-row"></section>
+
+      <div class="admin-tabs">
+        <button type="button" class="admin-tab is-active" data-panel="bookings">All Bookings</button>
+        <button type="button" class="admin-tab" data-panel="contractors">Manage Contractors</button>
+        <button type="button" class="admin-tab" data-panel="users">Manage Users</button>
+      </div>
+
+      <!-- BOOKINGS CRUD PANEL -->
+      <section id="panel-bookings" class="table-wrap">
+        <table>
+          <thead><tr><th>Ref</th><th>Customer</th><th>Project</th><th>Contractor</th><th>Date / Slot</th><th>Estimate</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="bookings-tbody"></tbody>
+        </table>
+      </section>
+
+      <!-- CONTRACTORS CRUD PANEL -->
+      <section id="panel-contractors" style="display:none;">
+        <form id="add-contractor-form" class="add-grid">
+          <input name="name" required placeholder="Company Name" />
+          <input name="lead" required placeholder="Lead Engineer" />
+          <input name="city" required placeholder="City (e.g. Lahore)" />
+          <input name="specialty" required placeholder="Specialty" />
+          <input name="visitFeePkr" type="number" min="0" value="3000" placeholder="Visit Fee PKR" />
+          <button type="submit" class="btn btn-primary" style="justify-content:center;">+ Add Contractor</button>
+        </form>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Company</th><th>Lead</th><th>City</th><th>Specialty</th><th>Fee</th><th>Rating</th><th>Action</th></tr></thead>
+            <tbody id="contractors-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- USERS CRUD PANEL -->
+      <section id="panel-users" class="table-wrap" style="display:none;">
+        <table>
+          <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Action</th></tr></thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+
+  <script src="./js/auth-client.js"></script>
+  <script>
+    const fmt = (n) => "PKR " + Number(n || 0).toLocaleString();
+    const esc = TaameerAuth.escapeHtml;
+
+    document.querySelectorAll(".admin-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".admin-tab").forEach((t) => t.classList.remove("is-active"));
+        tab.classList.add("is-active");
+        ["bookings", "contractors", "users"].forEach((p) => {
+          document.getElementById("panel-" + p).style.display = p === tab.dataset.panel ? "" : "none";
+        });
+      });
+    });
+
+    async function loadAll() {
+      const status = document.getElementById("admin-status");
+      const adminRes = await fetch("./api/admin.php", { credentials: "same-origin" });
+      if (adminRes.status === 401 || adminRes.status === 403) {
+        status.innerHTML = 'Admin access required. <a href="./auth.html" style="color:#a34824;font-weight:700;">Log in as Admin</a> (<code>admin@taameer.pk</code> / <code>Admin@123</code>).';
+        return;
+      }
+      const adminData = await adminRes.json();
+      if (!adminData.ok) { status.textContent = adminData.error || "Failed to load admin data."; return; }
+
+      status.textContent = "Authenticated as Administrator — live MySQL CRUD active.";
+      document.getElementById("admin-content").style.display = "";
+
+      const s = adminData.stats;
+      document.getElementById("kpi-row").innerHTML = `
+        <div class="kpi"><small>Users</small><strong>${s.totalUsers}</strong></div>
+        <div class="kpi"><small>Contractors</small><strong>${s.totalContractors}</strong></div>
+        <div class="kpi"><small>Bookings</small><strong>${s.totalBookings}</strong></div>
+        <div class="kpi"><small>Active</small><strong>${s.activeBookings}</strong></div>
+        <div class="kpi"><small>Collected</small><strong>${fmt(s.totalPaidPkr)}</strong></div>
+      `;
+
+      // Users
+      document.getElementById("users-tbody").innerHTML = adminData.users.map((u) => `
+        <tr>
+          <td>${u.id}</td><td>${esc(u.full_name)}</td><td>${esc(u.email)}</td><td>${esc(u.phone)}</td>
+          <td>
+            <select onchange="updateUserRole(${u.id}, this.value)">
+              <option value="homeowner" ${u.role === "homeowner" ? "selected" : ""}>homeowner</option>
+              <option value="contractor" ${u.role === "contractor" ? "selected" : ""}>contractor</option>
+              <option value="admin" ${u.role === "admin" ? "selected" : ""}>admin</option>
+            </select>
+          </td>
+          <td><button class="mini-btn danger" onclick="deleteUser(${u.id})">Delete</button></td>
+        </tr>`).join("");
+
+      // Bookings
+      const bRes = await fetch("./api/bookings.php", { credentials: "same-origin" });
+      const bData = await bRes.json();
+      document.getElementById("bookings-tbody").innerHTML = (bData.bookings || []).map((b) => `
+        <tr>
+          <td><strong>${esc(b.bookingRef)}</strong></td>
+          <td>${esc(b.customerName)}</td>
+          <td>${esc(b.projectTitle)}</td>
+          <td>${esc(b.contractorName)}</td>
+          <td>${esc(b.visitDate)}<br><small>${esc(b.timeSlot)}</small></td>
+          <td>${fmt(b.estimatedPkr)}</td>
+          <td>
+            <select onchange="updateBookingStatus(${b.id}, this.value)">
+              ${["pending","confirmed","in_progress","completed","cancelled"].map(st => `<option value="${st}" ${b.status === st ? "selected" : ""}>${st}</option>`).join("")}
+            </select>
+          </td>
+          <td><button class="mini-btn danger" onclick="deleteBooking(${b.id})">Delete</button></td>
+        </tr>`).join("");
+
+      // Contractors
+      const cRes = await fetch("./api/contractors.php");
+      const cData = await cRes.json();
+      document.getElementById("contractors-tbody").innerHTML = (cData.contractors || []).map((c) => `
+        <tr>
+          <td>${esc(c.id)}</td><td><strong>${esc(c.name)}</strong></td><td>${esc(c.lead)}</td>
+          <td>${esc(c.city)}</td><td>${esc(c.specialty)}</td><td>${fmt(c.visitFeePkr)}</td><td>${c.rating}</td>
+          <td><button class="mini-btn danger" onclick="deleteContractor('${esc(c.id)}')">Delete</button></td>
+        </tr>`).join("");
+    }
+
+    async function updateBookingStatus(id, status) {
+      await fetch("./api/bookings.php", { method: "PUT", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ id, status }) });
+      loadAll();
+    }
+    async function deleteBooking(id) {
+      if (!confirm("Delete this booking permanently?")) return;
+      await fetch("./api/bookings.php?id=" + id, { method: "DELETE", credentials: "same-origin" });
+      loadAll();
+    }
+    async function deleteContractor(id) {
+      if (!confirm("Delete this contractor?")) return;
+      await fetch("./api/contractors.php?id=" + encodeURIComponent(id), { method: "DELETE", credentials: "same-origin" });
+      loadAll();
+    }
+    async function updateUserRole(id, role) {
+      await fetch("./api/admin.php", { method: "PUT", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ id, role }) });
+      loadAll();
+    }
+    async function deleteUser(id) {
+      if (!confirm("Delete this user account?")) return;
+      await fetch("./api/admin.php?id=" + id, { method: "DELETE", credentials: "same-origin" });
+      loadAll();
+    }
+
+    document.getElementById("add-contractor-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      await fetch("./api/contractors.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify(Object.fromEntries(fd.entries())),
+      });
+      e.target.reset();
+      loadAll();
+    });
+
+    loadAll();
+  </script>
+</body>
+</html>
